@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-12-09
+
+### Added
+- "Zoom in on the board" in the menu when the grid's cells are under 7 mm,
+  which happens with the largest grids in landscape (10×10: 5.9 mm): a part of
+  the board drawn bigger (cells about 9 mm), moved by dragging (game-common's
+  `board_zoom.lua`). Smaller grids, and the board with the zoom off, draw
+  exactly as before. The column clues (top) and the row clues (right) stay in
+  view, and Hint moves the view onto its cell.
+
+### Fixed
+- Taps, holds, Undo, Clear and Show solution repainted the board widget
+  alone instead of the screen (a board is not a window, so only the status
+  line update made them show); `test_refresh_spec.lua`
+  checks it.
+
+### Changed
+- Picks up game-common 1.25.0: board zoom with clue bands on every side,
+  board refreshes through the screen.
+
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

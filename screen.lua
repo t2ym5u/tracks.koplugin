@@ -25,6 +25,7 @@ local _               = require("i18n")
 local T               = require("ffi/util").template
 
 local ScreenBase        = lrequire_common("screen_base")
+local BoardZoom         = lrequire_common("board_zoom")
 local MenuHelper        = lrequire_common("menu_helper")
 local TracksBoard       = lrequire("board")
 local TracksBoardWidget = lrequire("board_widget")
@@ -115,11 +116,30 @@ function TracksScreen:buildLayout()
     local frame_pad   = Size.padding.large
     local frame_extra = 2 * frame_pad
     local budget_w, budget_h = self:getBoardBudget(title_bar, controls)
-    self.board_widget = TracksBoardWidget:new{
-        board        = self.board,
-        max_size     = math.min(budget_w, budget_h) - frame_extra,
-        onCellAction = function(r, c, is_hold) self:onCellAction(r, c, is_hold) end,
-    }
+    local function makeWidget(scale)
+        return TracksBoardWidget:new{
+            board        = self.board,
+            max_size     = math.floor((math.min(budget_w, budget_h) - frame_extra) * scale),
+            onCellAction = function(r, c, is_hold) self:onCellAction(r, c, is_hold) end,
+        }
+    end
+    self.board_widget = makeWidget(1)
+    -- 12×12 in landscape has cells under 7 mm. The column clues (top) and
+    -- the row clues (right) stay in view.
+    BoardZoom.attach(self, self.board_widget, {
+        cell   = self.board_widget.cell_w,
+        build  = makeWidget,
+        frozen = function(big)
+            local u = big.cell_w
+            return 0, math.floor(u), big.dimen.w - math.floor((big.board.n + 1) * u), 0
+        end,
+        -- Grid cell (r, c) is the widget's unit (r + 1, c + 1).
+        locate = function(big, r, c)
+            local u = big.cell_w
+            local x, y = math.floor(c * u), math.floor(r * u)
+            return x, y, math.floor((c + 1) * u) - x, math.floor((r + 1) * u) - y
+        end,
+    })
     local board_frame = FrameContainer:new{
         padding    = frame_pad,
         margin     = 0,
@@ -158,7 +178,7 @@ function TracksScreen:onCellAction(r, c, is_hold)
     self.hint_cell = nil
     self.plugin:saveState(self.board:serialize())
     self:_updateUndoButton()
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     if not ok and err and REFUSALS[err] then
         self:updateStatus(REFUSALS[err])
     else
@@ -186,7 +206,7 @@ function TracksScreen:onUndo()
     self.hint_cell = nil
     self.plugin:saveState(self.board:serialize())
     self:_updateUndoButton()
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     self:updateStatus()
 end
 
@@ -196,7 +216,7 @@ function TracksScreen:onClear()
         self.board.selected = nil
         self.plugin:saveState(self.board:serialize())
         self:_updateUndoButton()
-        self.board_widget:refresh()
+        self.board_widget:refresh(self)
     end
     self:updateStatus()
 end
@@ -208,7 +228,7 @@ end
 
 function TracksScreen:onToggleReveal()
     self.board:toggleSolution()
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     self:updateStatus()
 end
 
